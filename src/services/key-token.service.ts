@@ -10,14 +10,38 @@ interface CreateKeyTokenInterface {
 export class KeyTokenService {
   static createKeyToken = async ({ userId, publicKey, privateKey }: CreateKeyTokenInterface) => {
     try {
-      const token = await keyTokenModel.create({
-        users: userId,
-        publicKey,
-        privateKey,
-      });
-      return token ? token.publicKey : null;
+      // const token = await keyTokenModel.create({
+      //   users: userId,
+      //   publicKey,
+      //   privateKey,
+      // });
+      // return token ? token.publicKey : null;
     } catch (error) {
       console.log('error', error);
     }
+  };
+
+  /**
+   * Upsert the key pair for a user on login.
+   * `refreshToken` holds the current token; if the client sent an old one,
+   * it is moved into `refreshTokenUsed`.
+   */
+  static upsertKeyToken = async ({
+    userId,
+    publicKey,
+    privateKey,
+    refreshToken,
+    oldRefreshToken = null,
+  }: CreateKeyTokenInterface & { refreshToken: string; oldRefreshToken?: string | null }) => {
+    const filter = { users: userId };
+    const update: Record<string, unknown> = {
+      $set: { publicKey, privateKey, refreshToken },
+    };
+
+    if (oldRefreshToken) {
+      update.$addToSet = { refreshTokenUsed: oldRefreshToken };
+    }
+
+    return keyTokenModel.findOneAndUpdate(filter, update, { upsert: true, new: true }).lean();
   };
 }

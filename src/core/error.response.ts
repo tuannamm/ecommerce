@@ -1,11 +1,13 @@
 const StatusCode = {
     BAD_REQUEST: 400,
+    UNAUTHORIZED: 401,
     FORBIDDEN: 403,
     CONFLICT: 409
 } as const
 
 const ReasonStatusCode = {
     BAD_REQUEST: 'Bad request error',
+    UNAUTHORIZED: 'Unauthorized error',
     FORBIDDEN: 'Forbidden error',
     CONFLICT: 'Conflict error'
 } as const
@@ -38,4 +40,20 @@ class BadRequestError extends ErrorResponse {
     }
 }
 
-export { ErrorResponse, ConflictRequestError, BadRequestError, StatusCode, ReasonStatusCode }
+class AuthFailureError extends ErrorResponse {
+    constructor(
+        message: string = ReasonStatusCode.UNAUTHORIZED,
+        statusCode: number = StatusCode.UNAUTHORIZED
+    ) {
+        super(message, statusCode)
+    }
+}
+
+export {
+    ErrorResponse,
+    ConflictRequestError,
+    BadRequestError,
+    AuthFailureError,
+    StatusCode,
+    ReasonStatusCode
+}

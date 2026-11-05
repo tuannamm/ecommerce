@@ -17,7 +17,13 @@ export const keyTokenSchema = new Schema(
       type: String,
       required: false,
     },
+    // refresh token currently in use
     refreshToken: {
+      type: String,
+      required: true,
+    },
+    // refresh tokens that were already used (rotated out)
+    refreshTokenUsed: {
       type: Array,
       default: [],
     },
