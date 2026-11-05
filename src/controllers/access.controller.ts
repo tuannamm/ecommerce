@@ -10,6 +10,13 @@ export class AccessController {
     }).send(res);
   };
 
+  static logout = async (req: Request, res: Response, next: NextFunction) => {
+    new SuccessResponse({
+      message: 'Logout success',
+      metadata: await AccessService.logout({ keyStore: req.keyStore! }),
+    }).send(res);
+  };
+
   static signup = async (req: Request, res: Response, next: NextFunction) => {
     new CREATED({
       message: 'Registered OK',

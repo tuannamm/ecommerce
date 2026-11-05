@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt-ts';
 import crypto from 'crypto';
+import { Types } from 'mongoose';
 
 import { shopModel } from '../models';
 import { KeyTokenService } from './key-token.service';
@@ -82,6 +83,10 @@ export class AccessService {
       }),
       tokens,
     };
+  };
+
+  static logout = async ({ keyStore }: { keyStore: { _id: Types.ObjectId } }) => {
+    return KeyTokenService.removeKeyById(keyStore._id);
   };
 
   static signup = async ({ name, email, password }: ISignup) => {

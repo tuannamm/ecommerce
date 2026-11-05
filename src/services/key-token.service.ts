@@ -44,4 +44,12 @@ export class KeyTokenService {
 
     return keyTokenModel.findOneAndUpdate(filter, update, { upsert: true, new: true }).lean();
   };
+
+  static findByUserId = async (userId: string) => {
+    return keyTokenModel.findOne({ users: new Types.ObjectId(userId) }).lean();
+  };
+
+  static removeKeyById = async (id: Types.ObjectId) => {
+    return keyTokenModel.deleteOne({ _id: id });
+  };
 }

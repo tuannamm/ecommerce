@@ -53,6 +53,6 @@ export const permission = (permission: ApiKey['permissions'][number]) => {
 
 export const asyncHandler = (fn: any) => {
   return (req: any, res: any, next: any) => {
-    fn(req, res, next)
+    return fn(req, res, next).catch(next)
   }
 }
