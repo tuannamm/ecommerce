@@ -40,6 +40,19 @@ export const permission = (permission: ApiKey['permissions'][number]) => {
     if (!req.objKey?.permissions.includes(permission)) {
       return res.status(403).json({ message: FORBIDDEN_ERROR });
     }
+    const validPermissions = req.objKey.permissions.includes(permission);
+    if (!validPermissions) {
+      return res.status(403).json({
+        message: "permission denied"
+      })
+    }
     return next();
   };
 };
+
+
+export const asyncHandler = (fn: any) => {
+  return (req: any, res: any, next: any) => {
+    fn(req, res, next)
+  }
+}

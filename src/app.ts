@@ -22,4 +22,14 @@ initMongoDB;
 // init route
 app.use('', router);
 
+// handling error
+app.use((error:any, req:any, res: any, next:any) => {
+  const statusCode = error.status || 500
+  return res.status(statusCode).json({
+    status: 'error',
+    code: statusCode,
+    message: error.message || "Internal server error"
+  })
+})
+
 export default app;

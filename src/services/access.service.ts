@@ -5,6 +5,7 @@ import { shopModel } from '../models';
 import { KeyTokenService } from './key-token.service';
 import { createTokenPair } from '../auth/authUtils';
 import { getInfoData } from '../utils';
+import { BadRequestError } from '../core/error.response';
 
 const RoleShop = {
   SHOP: 'SHOP',
@@ -30,10 +31,7 @@ export class AccessService {
       });
 
       if (holderShop) {
-        return {
-          code: 'xxxx',
-          message: 'Shop already exists',
-        };
+        throw new BadRequestError("Error: Shop already registered!å")
       }
       const passwordHash = await bcrypt.hash(password, 10);
       const newShop = await shopModel.create({
