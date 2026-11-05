@@ -5,6 +5,7 @@ import morgan from 'morgan';
 
 import initMongoDB from './dbs/init.mongodb';
 import router from './routes';
+import { ErrorResponse } from './core/error.response';
 
 const app = express();
 
@@ -23,6 +24,10 @@ initMongoDB;
 app.use('', router);
 
 // handling error
+app.use((req, res, next) => {
+  next(new ErrorResponse('Not found', 404));
+});
+
 app.use((error:any, req:any, res: any, next:any) => {
   const statusCode = error.status || 500
   return res.status(statusCode).json({
