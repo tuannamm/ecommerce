@@ -51,3 +51,13 @@ x-api-key: {{apiKey}}
   "email": "PASTE-EMAIL-FROM-REQUEST-4",
   "password": "123456"
 }
+
+### Refresh token -> 200 new pair. Send the same token again -> 403, session removed
+# Paste metadata.tokens.refreshToken from signup/login.
+POST {{host}}/api/v1/shop/refresh-token
+Content-Type: application/json
+x-api-key: {{apiKey}}
+
+{
+  "refreshToken": "PASTE-REFRESH-TOKEN"
+}

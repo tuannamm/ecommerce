@@ -17,6 +17,13 @@ export class AccessController {
     }).send(res);
   };
 
+  static handlerRefreshToken = async (req: Request, res: Response, next: NextFunction) => {
+    new SuccessResponse({
+      message: 'Refresh token success',
+      metadata: await AccessService.handlerRefreshToken(req.body?.refreshToken),
+    }).send(res);
+  };
+
   static signup = async (req: Request, res: Response, next: NextFunction) => {
     new CREATED({
       message: 'Registered OK',

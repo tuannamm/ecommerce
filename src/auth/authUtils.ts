@@ -1,4 +1,4 @@
-import { KeyObject } from 'crypto';
+import { KeyObject, randomUUID } from 'crypto';
 import { NextFunction, Request, Response } from 'express';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { Types } from 'mongoose';
@@ -42,6 +42,8 @@ export const createTokenPair = async ({
     const refreshToken = await jwt.sign(payload, privateKey, {
       algorithm: 'RS256',
       expiresIn: '7 days',
+      // unique per token: same-second signs would otherwise give identical strings
+      jwtid: randomUUID(),
     });
 
     return { accessToken, refreshToken };

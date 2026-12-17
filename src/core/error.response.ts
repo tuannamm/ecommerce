@@ -49,11 +49,21 @@ class AuthFailureError extends ErrorResponse {
     }
 }
 
+class ForbiddenError extends ErrorResponse {
+    constructor(
+        message: string = ReasonStatusCode.FORBIDDEN,
+        statusCode: number = StatusCode.FORBIDDEN
+    ) {
+        super(message, statusCode)
+    }
+}
+
 export {
     ErrorResponse,
     ConflictRequestError,
     BadRequestError,
     AuthFailureError,
+    ForbiddenError,
     StatusCode,
     ReasonStatusCode
 }

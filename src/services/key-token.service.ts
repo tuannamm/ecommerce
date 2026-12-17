@@ -49,6 +49,29 @@ export class KeyTokenService {
     return keyTokenModel.findOne({ users: new Types.ObjectId(userId) }).lean();
   };
 
+  static findByRefreshTokenUsed = async (refreshToken: string) => {
+    return keyTokenModel.findOne({ refreshTokenUsed: refreshToken }).lean();
+  };
+
+  static findByRefreshToken = async (refreshToken: string) => {
+    return keyTokenModel.findOne({ refreshToken }).lean();
+  };
+
+  // Matches on the old token so only one of two concurrent requests can rotate it
+  static rotateRefreshToken = async (
+    id: Types.ObjectId,
+    oldRefreshToken: string,
+    refreshToken: string,
+  ) => {
+    return keyTokenModel
+      .findOneAndUpdate(
+        { _id: id, refreshToken: oldRefreshToken },
+        { $set: { refreshToken }, $addToSet: { refreshTokenUsed: oldRefreshToken } },
+        { new: true },
+      )
+      .lean();
+  };
+
   static removeKeyById = async (id: Types.ObjectId) => {
     return keyTokenModel.deleteOne({ _id: id });
   };

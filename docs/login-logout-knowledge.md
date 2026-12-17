@@ -203,7 +203,8 @@ Hash bằng thuật toán chậm có salt (bcrypt, argon2), không lưu plaintex
 
 ## 8. Giới hạn hiện tại / việc làm tiếp
 
-- Chưa có endpoint **refresh token** (`handleRefreshToken`) nên `refreshTokenUsed` mới chỉ được ghi, chưa dùng để phát hiện tấn công.
+- `POST /shop/refresh-token` (body `refreshToken`) cấp cặp token mới; token đã dùng mà gửi lại thì xoá keyStore và trả 403.
+- Access token và refresh token ký cùng key, `authentication` chưa phân biệt được: refresh token vẫn dùng được như access token.
 - Một user chỉ có một keyStore, chưa hỗ trợ nhiều thiết bị.
 - Chưa validate body (định dạng email, độ dài mật khẩu).
 - `privateKey` lưu thẳng trong DB.
