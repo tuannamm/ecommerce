@@ -54,8 +54,8 @@ class Product {
     }
 
     // create new product
-    async createProduct() {
-        return await product.create(this);
+    async createProduct(productId: Types.ObjectId) {
+        return await product.create({ _id: productId, ...this });
     }
 }
 // Define sub-class for different product types Clothing
@@ -64,7 +64,7 @@ class Clothing extends Product {
         const newClothing = await clothing.create(this.product_attributes);
         if (!newClothing) throw new BadRequestError('create new Clothing error');
 
-        const newProduct = await super.createProduct();
+        const newProduct = await super.createProduct(newClothing._id);
         if (!newProduct) throw new BadRequestError('create new Product error');
 
         return newProduct;
@@ -77,7 +77,7 @@ class Electronics extends Product {
         const newElectronic = await electronic.create(this.product_attributes);
         if (!newElectronic) throw new BadRequestError('create new Electronics error');
 
-        const newProduct = await super.createProduct();
+        const newProduct = await super.createProduct(newElectronic._id);
         if (!newProduct) throw new BadRequestError('create new Product error');
 
         return newProduct;
