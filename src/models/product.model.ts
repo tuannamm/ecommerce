@@ -1,6 +1,6 @@
 "use strict"
 
-const { model, Schema, Types } = require('mongoose'); // Erase if already required
+import { model, Schema } from 'mongoose';
 
 const DOCUMENT_NAME = 'Product'
 const COLLECTION_NAME = 'Products'
@@ -20,7 +20,6 @@ const productSchema = new Schema({
 })
 
 // define the product type = clothing
-
 const clothingSchema = new Schema({
     brand: { type: String, require: true },
     size: String,
@@ -41,8 +40,6 @@ const electronicSchema = new Schema({
     timestamps: true
 })
 
-module.exports = {
-    product: model( DOCUMENT_NAME, productSchema),
-    electronic: model( 'Electronics', electronicSchema),
-    clothing: model( 'Clothing', clothingSchema),
-}
+export const product = model(DOCUMENT_NAME, productSchema);
+export const electronic = model('Electronics', electronicSchema);
+export const clothing = model('Clothing', clothingSchema);

@@ -3,3 +3,5 @@ export * from './access.service';
 export * from './key-token.service';
 
 export * from './api-key.service';
+
+export * from './product.service';
