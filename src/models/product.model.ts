@@ -53,6 +53,20 @@ const electronicSchema = new Schema(
     },
 );
 
+const furnitureSchema = new Schema(
+    {
+        brand: { type: String, required: true },
+        size: String,
+        material: String,
+        product_shop: { type: Schema.Types.ObjectId, ref: 'shop' },
+    },
+    {
+        collection: 'furnitures',
+        timestamps: true,
+    },
+);
+
 export const product = model(DOCUMENT_NAME, productSchema);
 export const electronic = model('Electronics', electronicSchema);
 export const clothing = model('Clothing', clothingSchema);
+export const furniture = model('Furniture', furnitureSchema);

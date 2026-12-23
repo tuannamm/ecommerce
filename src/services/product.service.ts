@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { clothing, electronic, product } from '../models/product.model';
+import { clothing, electronic, furniture, product } from '../models/product.model';
 import { BadRequestError } from '../core/error.response';
 
 interface ProductData {
@@ -13,21 +13,30 @@ interface ProductData {
     product_attributes: Record<string, unknown>;
 }
 
+type ProductClass = new (data: ProductData) => { createProduct(): Promise<object> };
+
 // define factory class to create product
 export class ProductFactory {
-    /*
-    type: 'Clothing',
-    payload
-  */
-    static async createProduct(type: string, payload: any) {
-        switch (type) {
-            case 'Electronics':
-                return new Electronics(payload).createProduct();
-            case 'Clothing':
-                return new Clothing(payload).createProduct();
-            default:
-                throw new BadRequestError(`Invalid Product Types ${type}`);
-        }
+    private static productRegistry = new Map<string, ProductClass>();
+
+    static registerProductType(type: ProductData['product_type'], classRef: ProductClass) {
+        ProductFactory.productRegistry.set(type, classRef);
+    }
+
+    static async createProduct(type: string, payload: ProductData) {
+        const ProductClass = ProductFactory.productRegistry.get(type);
+        if (!ProductClass) throw new BadRequestError(`Invalid Product Types ${type}`);
+        return new ProductClass(payload).createProduct();
+
+        // version 1
+        // switch (type) {
+        //     case 'Electronics':
+        //         return new Electronics(payload).createProduct();
+        //     case 'Clothing':
+        //         return new Clothing(payload).createProduct();
+        //     default:
+        //         throw new BadRequestError(`Invalid Product Types ${type}`);
+        // }
     }
 }
 
@@ -83,3 +92,22 @@ class Electronics extends Product {
         return newProduct;
     }
 }
+
+// Define sub-class for different product types Furniture
+class Furniture extends Product {
+    async createProduct() {
+        // product_shop goes last so the client's attributes cannot override it
+        const newFurniture = await furniture.create({ ...this.product_attributes, product_shop: this.product_shop });
+        if (!newFurniture) throw new BadRequestError('create new Furniture error');
+
+        const newProduct = await super.createProduct(newFurniture._id);
+        if (!newProduct) throw new BadRequestError('create new Product error');
+
+        return newProduct;
+    }
+}
+
+// register after the class declarations: classes are not hoisted
+ProductFactory.registerProductType('Electronics', Electronics);
+ProductFactory.registerProductType('Clothing', Clothing);
+ProductFactory.registerProductType('Furniture', Furniture);
