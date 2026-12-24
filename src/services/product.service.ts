@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { clothing, electronic, furniture, product } from '../models/product.model';
 import { BadRequestError } from '../core/error.response';
+import { findAllDraftsForShop, QueryInterface } from '../models';
 
 interface ProductData {
     product_name: string;
@@ -14,6 +15,12 @@ interface ProductData {
 }
 
 type ProductClass = new (data: ProductData) => { createProduct(): Promise<object> };
+
+interface FindAllDraftsForShopInterface {
+    product_shop: QueryInterface['product_shop'];
+    limit?: number;
+    skip?: number;
+}
 
 // define factory class to create product
 export class ProductFactory {
@@ -37,6 +44,15 @@ export class ProductFactory {
         //     default:
         //         throw new BadRequestError(`Invalid Product Types ${type}`);
         // }
+    }
+
+    static async findAllDraftsForShop({
+        product_shop,
+        limit = 50,
+        skip = 0,
+    }: FindAllDraftsForShopInterface) {
+        const query = { product_shop, isDraft: true };
+        return await findAllDraftsForShop({ query, limit, skip });
     }
 }
 
@@ -97,7 +113,10 @@ class Electronics extends Product {
 class Furniture extends Product {
     async createProduct() {
         // product_shop goes last so the client's attributes cannot override it
-        const newFurniture = await furniture.create({ ...this.product_attributes, product_shop: this.product_shop });
+        const newFurniture = await furniture.create({
+            ...this.product_attributes,
+            product_shop: this.product_shop,
+        });
         if (!newFurniture) throw new BadRequestError('create new Furniture error');
 
         const newProduct = await super.createProduct(newFurniture._id);

@@ -8,4 +8,6 @@ router.use(authentication);
 
 router.post('', asyncHandler(ProductController.createProduct));
 
+router.get('/drafts/all', asyncHandler(ProductController.getAllDraftsForShop));
+
 export default router;

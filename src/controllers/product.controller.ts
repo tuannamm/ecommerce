@@ -14,4 +14,14 @@ export class ProductController {
             }),
         }).send(res);
     };
+
+    // QUERY //
+    static getAllDraftsForShop = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Get list Draft success!',
+            metadata: await ProductService.findAllDraftsForShop({
+                product_shop: req.user!.userId,
+            }),
+        }).send(res);
+    };
 }

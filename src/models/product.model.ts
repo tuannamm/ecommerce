@@ -20,7 +20,7 @@ const productSchema = new Schema(
             required: true,
             enum: ['Electronics', 'Clothing', 'Furniture'],
         },
-        product_shop: { type: Schema.Types.ObjectId, ref: 'User' },
+        product_shop: { type: Schema.Types.ObjectId, ref: 'shop' },
         product_attributes: { type: Schema.Types.Mixed, required: true },
         // more
         product_ratingsAverage: {
