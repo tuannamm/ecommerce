@@ -55,3 +55,11 @@ GET {{host}}/v1/api/product/published/all
 x-api-key: {{apiKey}}
 x-client-id: {{shopId}}
 authorization: {{token}}
+
+### 6. Public: all published products
+GET {{host}}/v1/api/product?limit=10&page=1&sort=ctime&product_type=Clothing&product_shop={{shopId}}
+x-api-key: {{apiKey}}
+
+### 7. Public: one published product
+GET {{host}}/v1/api/product/{{createProduct.response.body.metadata._id}}
+x-api-key: {{apiKey}}

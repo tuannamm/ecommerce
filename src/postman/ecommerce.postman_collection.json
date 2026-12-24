@@ -455,6 +455,67 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Find all products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/product?limit=10&page=1&sort=ctime&product_type=Clothing&product_shop={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "product"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "sort",
+                  "value": "ctime"
+                },
+                {
+                  "key": "product_type",
+                  "value": "Clothing"
+                },
+                {
+                  "key": "product_shop",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Find one product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/product/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "product",
+                "{{productId}}"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },

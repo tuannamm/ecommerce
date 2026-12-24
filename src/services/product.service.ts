@@ -1,7 +1,17 @@
 import { Types } from 'mongoose';
 import { clothing, electronic, furniture, product } from '../models/product.model';
 import { BadRequestError } from '../core/error.response';
-import { findAllDraftProducts, findAllPublishedProducts, publishProductByShop, unPublishProductByShop, searchProductByUser, QueryInterface } from '../models';
+import {
+    findAllDraftProducts,
+    findAllPublishedProducts,
+    publishProductByShop,
+    unPublishProductByShop,
+    searchProductByUser,
+    findAllProducts,
+    findOneProduct,
+    QueryInterface,
+    ProductFilterInterface,
+} from '../models';
 
 interface ProductData {
     product_name: string;
@@ -62,6 +72,47 @@ export class ProductFactory {
     }: FindAllDraftsForShopInterface) {
         const query = { product_shop, isPublished: true };
         return await findAllPublishedProducts({ query, limit, skip });
+    }
+
+    static async findAllProducts({
+        limit = 50,
+        page = 1,
+        sort = 'ctime',
+        product_type,
+        product_shop,
+    }: { limit?: number; page?: number; sort?: string } & ProductFilterInterface) {
+        if (!Number.isInteger(page) || page < 1) throw new BadRequestError('Invalid page');
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+            throw new BadRequestError('Invalid limit');
+
+        const filter: ProductFilterInterface = { isPublished: true };
+        if (product_type !== undefined) {
+            if (!ProductFactory.productRegistry.has(product_type as ProductData['product_type'])) {
+                throw new BadRequestError('Invalid product type');
+            }
+            filter.product_type = product_type;
+        }
+        if (product_shop !== undefined) {
+            if (!Types.ObjectId.isValid(product_shop)) throw new BadRequestError('Invalid shop id');
+            filter.product_shop = product_shop;
+        }
+
+        return await findAllProducts({
+            limit,
+            page,
+            sort,
+            filter,
+            select: ['product_name', 'product_price', 'product_thumb', 'product_slug'],
+        });
+    }
+
+    static async findOneProduct({ product_id }: { product_id: string }) {
+        if (!Types.ObjectId.isValid(product_id)) throw new BadRequestError('Invalid product id');
+
+        const found = await findOneProduct({ product_id, unSelect: ['__v'] });
+        if (!found) throw new BadRequestError('Product not found');
+
+        return found;
     }
 
     static async searchProducts({ keySearch }: { keySearch: string }) {

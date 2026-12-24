@@ -36,6 +36,27 @@ export class ProductController {
     };
 
     // QUERY //
+    static findAllProducts = async (req: Request, res: Response, next: NextFunction) => {
+        const { limit, page, sort, product_type, product_shop } = req.query;
+        new SuccessResponse({
+            message: 'Get list Product success!',
+            metadata: await ProductService.findAllProducts({
+                limit: limit === undefined ? undefined : Number(limit),
+                page: page === undefined ? undefined : Number(page),
+                sort: sort === undefined ? undefined : String(sort),
+                product_type: product_type === undefined ? undefined : String(product_type),
+                product_shop: product_shop === undefined ? undefined : String(product_shop),
+            }),
+        }).send(res);
+    };
+
+    static findOneProduct = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Get Product success!',
+            metadata: await ProductService.findOneProduct({ product_id: String(req.params.id) }),
+        }).send(res);
+    };
+
     static searchProducts = async (req: Request, res: Response, next: NextFunction) => {
         new SuccessResponse({
             message: 'Search Product success!',
