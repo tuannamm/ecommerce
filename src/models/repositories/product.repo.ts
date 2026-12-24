@@ -1,5 +1,6 @@
-import { Types } from 'mongoose';
+import { Error as MongooseError, Model, Types } from 'mongoose';
 import { product } from '../product.model';
+import { BadRequestError } from '../../core/error.response';
 import { selectData, unSelectData } from '../../utils';
 
 export interface QueryInterface {
@@ -52,18 +53,20 @@ export const unPublishProductByShop = ({ product_shop, product_id }: ShopProduct
     setPublishState(product_shop, product_id, false);
 
 export const searchProductByUser = async ({ keySearch }: { keySearch: string }) => {
+    // blank, or only quotes such as "": no search term, so list every published product
+    const hasTerm = keySearch.replace(/"/g, '').trim() !== '';
+
     return await product
         .find(
-            { $text: { $search: keySearch }, isPublished: true },
-            { score: { $meta: 'textScore' } },
+            { ...(hasTerm && { $text: { $search: keySearch } }), isPublished: true },
+            hasTerm ? { score: { $meta: 'textScore' } } : {},
         )
-        .sort({ score: { $meta: 'textScore' } })
+        .sort(hasTerm ? { score: { $meta: 'textScore' } } : { _id: -1 })
         .limit(50)
         .lean()
         .exec();
 };
 
-// public reads: isPublished is fixed here so drafts can never leak
 export interface ProductFilterInterface {
     product_type?: string;
     product_shop?: string;
@@ -111,4 +114,27 @@ export const findOneProduct = async ({
         .select(unSelectData(unSelect))
         .lean()
         .exec();
+};
+
+// does not check the owner: the caller must do that first
+export const updateProductById = async ({
+    productId,
+    bodyUpdate,
+    model,
+}: {
+    productId: string;
+    bodyUpdate: Record<string, unknown>;
+    model: Model<any>;
+}) => {
+    try {
+        return await model.findByIdAndUpdate(productId, bodyUpdate, {
+            returnDocument: 'after',
+            runValidators: true,
+        });
+    } catch (error) {
+        if (error instanceof MongooseError.ValidationError || error instanceof MongooseError.CastError) {
+            throw new BadRequestError(error.message);
+        }
+        throw error;
+    }
 };

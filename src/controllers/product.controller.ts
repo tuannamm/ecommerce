@@ -15,6 +15,20 @@ export class ProductController {
         }).send(res);
     };
 
+    static updateProduct = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Update Product success!',
+            metadata: await ProductService.updateProduct(
+                req.body.product_type,
+                String(req.params.productId),
+                {
+                    ...req.body,
+                    product_shop: req.user!.userId,
+                },
+            ),
+        }).send(res);
+    };
+
     static publishProductByShop = async (req: Request, res: Response, next: NextFunction) => {
         new SuccessResponse({
             message: 'Publish Product success!',
@@ -61,7 +75,7 @@ export class ProductController {
         new SuccessResponse({
             message: 'Search Product success!',
             metadata: await ProductService.searchProducts({
-                keySearch: String(req.params.keySearch),
+                keySearch: String(req.params.keySearch ?? ''),
             }),
         }).send(res);
     };

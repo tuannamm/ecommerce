@@ -346,6 +346,48 @@
           "response": []
         },
         {
+          "name": "Update product",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_type\": \"Clothing\",\n  \"product_name\": \"Sample Updated\",\n  \"product_price\": 120,\n  \"product_attributes\": {\n    \"size\": \"L\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/product/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "product",
+                "{{productId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Publish product",
           "request": {
             "method": "POST",
@@ -451,6 +493,26 @@
                 "product",
                 "search",
                 "sample"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search products - empty (all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/product/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "product",
+                "search"
               ]
             }
           },

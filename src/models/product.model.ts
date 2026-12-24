@@ -45,6 +45,12 @@ productSchema.pre('save', function () {
     this.product_slug = slugify(this.product_name, { lower: true });
 });
 
+// findByIdAndUpdate skips the save hook, so keep the slug in sync here too
+productSchema.pre('findOneAndUpdate', function () {
+    const name = this.get('product_name');
+    if (name) this.set('product_slug', slugify(String(name), { lower: true }));
+});
+
 productSchema.index({ product_name: 'text', product_description: 'text' });
 
 // define the product type = clothing

@@ -1,6 +1,8 @@
-import { Types } from 'mongoose';
+import _ from 'lodash';
+import { Model, Types } from 'mongoose';
 import { clothing, electronic, furniture, product } from '../models/product.model';
 import { BadRequestError } from '../core/error.response';
+import { removeUndefinedObject, updateNestedObjectParser } from '../utils';
 import {
     findAllDraftProducts,
     findAllPublishedProducts,
@@ -9,6 +11,7 @@ import {
     searchProductByUser,
     findAllProducts,
     findOneProduct,
+    updateProductById,
     QueryInterface,
     ProductFilterInterface,
 } from '../models';
@@ -24,7 +27,24 @@ interface ProductData {
     product_attributes: Record<string, unknown>;
 }
 
-type ProductClass = new (data: ProductData) => { createProduct(): Promise<object> };
+type ProductClass = {
+    new (data: ProductData): {
+        createProduct(): Promise<object>;
+        updateProduct(productId: string): Promise<object | null>;
+    };
+    // child collection holding this type's product_attributes, same _id as the product
+    attributeModel: Model<any>;
+};
+
+// type, owner, rating and publish state cannot be changed through update
+const UPDATABLE_FIELDS = [
+    'product_name',
+    'product_thumb',
+    'product_description',
+    'product_price',
+    'product_quantity',
+] as const;
+const PROTECTED_ATTRIBUTES = ['_id', '__v', 'createdAt', 'updatedAt', 'product_shop'];
 
 interface FindAllDraftsForShopInterface {
     product_shop: QueryInterface['product_shop'];
@@ -54,6 +74,23 @@ export class ProductFactory {
         //     default:
         //         throw new BadRequestError(`Invalid Product Types ${type}`);
         // }
+    }
+
+    // partial update: fields that are missing or null are left as they are
+    static async updateProduct(type: string, productId: string, payload: ProductData) {
+        const ProductClass = ProductFactory.productRegistry.get(type);
+        if (!ProductClass) throw new BadRequestError(`Invalid Product Types ${type}`);
+        if (!Types.ObjectId.isValid(productId)) throw new BadRequestError('Invalid product id');
+
+        // no match: no such product, another shop's product, or a different type
+        const owned = await product.exists({
+            _id: productId,
+            product_shop: payload.product_shop,
+            product_type: type,
+        });
+        if (!owned) throw new BadRequestError('Product not found');
+
+        return new ProductClass(payload).updateProduct(productId);
     }
 
     static async findAllDraftProducts({
@@ -178,9 +215,39 @@ class Product {
     async createProduct(productId: Types.ObjectId) {
         return await product.create({ _id: productId, ...this });
     }
+
+    // update product, shared by every product type
+    async updateProduct(productId: string) {
+        const { attributeModel } = this.constructor as unknown as ProductClass;
+        const attributes = _.omit(
+            removeUndefinedObject(
+                _.pick(this.product_attributes, Object.keys(attributeModel.schema.paths)),
+            ),
+            PROTECTED_ATTRIBUTES,
+        );
+
+        // shortcut: two writes without a transaction, add a session if they must never drift apart
+        if (!_.isEmpty(attributes)) {
+            await updateProductById({ productId, bodyUpdate: attributes, model: attributeModel });
+        }
+
+        const updatedProduct = await updateProductById({
+            productId,
+            bodyUpdate: {
+                ...removeUndefinedObject(_.pick(this, UPDATABLE_FIELDS)),
+                // dotted keys, so attributes that were not sent are kept
+                ...updateNestedObjectParser({ product_attributes: attributes }),
+            },
+            model: product,
+        });
+
+        return updatedProduct;
+    }
 }
 // Define sub-class for different product types Clothing
 class Clothing extends Product {
+    static attributeModel = clothing;
+
     async createProduct() {
         const newClothing = await clothing.create(this.product_attributes);
         if (!newClothing) throw new BadRequestError('create new Clothing error');
@@ -194,6 +261,8 @@ class Clothing extends Product {
 
 // Define sub-class for different product types Electronics
 class Electronics extends Product {
+    static attributeModel = electronic;
+
     async createProduct() {
         const newElectronic = await electronic.create(this.product_attributes);
         if (!newElectronic) throw new BadRequestError('create new Electronics error');
@@ -207,6 +276,8 @@ class Electronics extends Product {
 
 // Define sub-class for different product types Furniture
 class Furniture extends Product {
+    static attributeModel = furniture;
+
     async createProduct() {
         // product_shop goes last so the client's attributes cannot override it
         const newFurniture = await furniture.create({

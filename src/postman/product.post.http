@@ -56,6 +56,10 @@ x-api-key: {{apiKey}}
 x-client-id: {{shopId}}
 authorization: {{token}}
 
+### Search with no term returns all published products
+GET {{host}}/v1/api/product/search
+x-api-key: {{apiKey}}
+
 ### 6. Public: all published products
 GET {{host}}/v1/api/product?limit=10&page=1&sort=ctime&product_type=Clothing&product_shop={{shopId}}
 x-api-key: {{apiKey}}
@@ -63,3 +67,19 @@ x-api-key: {{apiKey}}
 ### 7. Public: one published product
 GET {{host}}/v1/api/product/{{createProduct.response.body.metadata._id}}
 x-api-key: {{apiKey}}
+
+### 8. Update a product (product_type is required, only the fields sent are changed)
+PATCH {{host}}/v1/api/product/{{createProduct.response.body.metadata._id}}
+Content-Type: application/json
+x-api-key: {{apiKey}}
+x-client-id: {{shopId}}
+authorization: {{token}}
+
+{
+  "product_type": "Clothing",
+  "product_name": "Sample Updated",
+  "product_price": 120,
+  "product_attributes": {
+    "size": "L"
+  }
+}
