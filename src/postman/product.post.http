@@ -1,0 +1,57 @@
+### Product API flow (VS Code REST Client). Run from top to bottom.
+# Prereq: server running and the api-key doc from access.post.http in Mongo.
+
+@host = http://localhost:5005
+@apiKey = dev-key-0000
+
+### 1. Sign up a shop, its id and token are reused below
+# @name signup
+POST {{host}}/v1/api/shop/signup
+Content-Type: application/json
+x-api-key: {{apiKey}}
+
+{
+  "name": "Shop Product Test",
+  "email": "product-{{$timestamp}}@example.com",
+  "password": "123456"
+}
+
+###
+@shopId = {{signup.response.body.metadata.shop._id}}
+@token = {{signup.response.body.metadata.tokens.accessToken}}
+
+### 2. Create product (starts as draft)
+# @name createProduct
+POST {{host}}/v1/api/product
+Content-Type: application/json
+x-api-key: {{apiKey}}
+x-client-id: {{shopId}}
+authorization: {{token}}
+
+{
+  "product_name": "Ao Thun Dep",
+  "product_thumb": "https://example.com/ao-thun.jpg",
+  "product_description": "Ao thun cotton",
+  "product_price": 100,
+  "product_quantity": 10,
+  "product_type": "Clothing",
+  "product_attributes": { "brand": "Local", "size": "M", "material": "Cotton" }
+}
+
+### 3. All drafts of this shop
+GET {{host}}/v1/api/product/drafts/all
+x-api-key: {{apiKey}}
+x-client-id: {{shopId}}
+authorization: {{token}}
+
+### 4. Publish the product from request 2
+POST {{host}}/v1/api/product/publish/{{createProduct.response.body.metadata._id}}
+x-api-key: {{apiKey}}
+x-client-id: {{shopId}}
+authorization: {{token}}
+
+### 5. All published products of this shop
+GET {{host}}/v1/api/product/published/all
+x-api-key: {{apiKey}}
+x-client-id: {{shopId}}
+authorization: {{token}}

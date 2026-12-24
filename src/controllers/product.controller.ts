@@ -15,11 +15,49 @@ export class ProductController {
         }).send(res);
     };
 
+    static publishProductByShop = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Publish Product success!',
+            metadata: await ProductService.publishProductByShop({
+                product_shop: req.user!.userId,
+                product_id: String(req.params.id),
+            }),
+        }).send(res);
+    };
+
+    static unPublishProductByShop = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Unpublish Product success!',
+            metadata: await ProductService.unPublishProductByShop({
+                product_shop: req.user!.userId,
+                product_id: String(req.params.id),
+            }),
+        }).send(res);
+    };
+
     // QUERY //
+    static searchProducts = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Search Product success!',
+            metadata: await ProductService.searchProducts({
+                keySearch: String(req.params.keySearch),
+            }),
+        }).send(res);
+    };
+
     static getAllDraftsForShop = async (req: Request, res: Response, next: NextFunction) => {
         new SuccessResponse({
             message: 'Get list Draft success!',
-            metadata: await ProductService.findAllDraftsForShop({
+            metadata: await ProductService.findAllDraftProducts({
+                product_shop: req.user!.userId,
+            }),
+        }).send(res);
+    };
+
+    static getAllPublishedForShop = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Get list Published success!',
+            metadata: await ProductService.findAllPublishedProducts({
                 product_shop: req.user!.userId,
             }),
         }).send(res);

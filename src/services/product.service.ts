@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { clothing, electronic, furniture, product } from '../models/product.model';
 import { BadRequestError } from '../core/error.response';
-import { findAllDraftsForShop, QueryInterface } from '../models';
+import { findAllDraftProducts, findAllPublishedProducts, publishProductByShop, unPublishProductByShop, searchProductByUser, QueryInterface } from '../models';
 
 interface ProductData {
     product_name: string;
@@ -46,13 +46,58 @@ export class ProductFactory {
         // }
     }
 
-    static async findAllDraftsForShop({
+    static async findAllDraftProducts({
         product_shop,
         limit = 50,
         skip = 0,
     }: FindAllDraftsForShopInterface) {
         const query = { product_shop, isDraft: true };
-        return await findAllDraftsForShop({ query, limit, skip });
+        return await findAllDraftProducts({ query, limit, skip });
+    }
+
+    static async findAllPublishedProducts({
+        product_shop,
+        limit = 50,
+        skip = 0,
+    }: FindAllDraftsForShopInterface) {
+        const query = { product_shop, isPublished: true };
+        return await findAllPublishedProducts({ query, limit, skip });
+    }
+
+    static async searchProducts({ keySearch }: { keySearch: string }) {
+        return await searchProductByUser({ keySearch });
+    }
+
+    static async publishProductByShop({
+        product_shop,
+        product_id,
+    }: {
+        product_shop: string;
+        product_id: string;
+    }) {
+        if (!Types.ObjectId.isValid(product_id)) throw new BadRequestError('Invalid product id');
+
+        const published = await publishProductByShop({ product_id, product_shop });
+        // null: no such product, or it belongs to another shop
+        if (!published) throw new BadRequestError('Product not found');
+
+        return published;
+    }
+
+    static async unPublishProductByShop({
+        product_shop,
+        product_id,
+    }: {
+        product_shop: string;
+        product_id: string;
+    }) {
+        if (!Types.ObjectId.isValid(product_id)) throw new BadRequestError('Invalid product id');
+
+        const unPublished = await unPublishProductByShop({ product_id, product_shop });
+        // null: no such product, or it belongs to another shop
+        if (!unPublished) throw new BadRequestError('Product not found');
+
+        return unPublished;
     }
 }
 
