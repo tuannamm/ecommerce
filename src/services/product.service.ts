@@ -12,6 +12,7 @@ import {
     findAllProducts,
     findOneProduct,
     updateProductById,
+    insertInventory,
     QueryInterface,
     ProductFilterInterface,
 } from '../models';
@@ -213,7 +214,17 @@ class Product {
 
     // create new product
     async createProduct(productId: Types.ObjectId) {
-        return await product.create({ _id: productId, ...this });
+        const newProduct = await product.create({ _id: productId, ...this });
+
+        if (newProduct) {
+            await insertInventory({
+                productId: newProduct._id,
+                shopId: this.product_shop,
+                stock: newProduct.product_quantity,
+            });
+        }
+
+        return newProduct;
     }
 
     // update product, shared by every product type

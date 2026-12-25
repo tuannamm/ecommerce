@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { test } from 'node:test';
 import { Types } from 'mongoose';
 
+import { inventory } from '../models/inventory.model';
 import { clothing, product } from '../models/product.model';
 import { updateNestedObjectParser } from '../utils';
 import { ProductFactory } from './product.service';
@@ -33,6 +34,29 @@ test('update checks the owner and writes only allowed fields', async () => {
     assert.deepStrictEqual(writes, {
         child: { size: 'L' },
         product: { product_name: 'New', 'product_attributes.size': 'L' },
+    });
+});
+
+test('create also inserts the stock of the new product', async () => {
+    const _id = new Types.ObjectId();
+    const product_shop = new Types.ObjectId();
+    let stock: any;
+    (clothing as any).create = async () => ({ _id });
+    (product as any).create = async (body: any) => body;
+    (inventory as any).create = async (body: any) => (stock = body);
+
+    const created: any = await ProductFactory.createProduct('Clothing', {
+        product_shop,
+        product_quantity: 7,
+        product_attributes: {},
+    } as any);
+
+    assert.equal(created._id, _id);
+    assert.deepStrictEqual(stock, {
+        inven_productId: _id,
+        inven_stock: 7,
+        inven_location: undefined,
+        inven_shopId: product_shop,
     });
 });
 
