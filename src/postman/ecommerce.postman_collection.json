@@ -582,6 +582,199 @@
       ]
     },
     {
+      "name": "Discount",
+      "item": [
+        {
+          "name": "Create discount code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SALE10\",\n  \"name\": \"Sale 10%\",\n  \"description\": \"10% off, at most 50\",\n  \"type\": \"percentage\",\n  \"value\": 10,\n  \"max_value\": 50,\n  \"start_date\": \"2026-01-01\",\n  \"end_date\": \"2030-01-01\",\n  \"is_active\": true,\n  \"min_order_value\": 100,\n  \"max_uses\": 100,\n  \"max_uses_per_user\": 1,\n  \"applies_to\": \"all\",\n  \"product_ids\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "discount"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all discount codes of shop",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/discount?limit=10&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "discount"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get products of discount code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/discount/products?code=SALE10&shopId={{userId}}&limit=10&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "discount",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "SALE10"
+                },
+                {
+                  "key": "shopId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get discount amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SALE10\",\n  \"shopId\": \"{{userId}}\",\n  \"products\": [\n    {\n      \"quantity\": 2,\n      \"price\": 100\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/discount/amount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "discount",
+                "amount"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete discount code",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/discount/SALE10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "discount",
+                "SALE10"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Health (Hello world)",
       "request": {
         "method": "GET",

@@ -131,3 +131,30 @@ test('calculates the discount amount and enforces its limits', async () => {
     await assert.rejects(run({ discount_users_used: [{ userId }, { userId }] }), { message: /used up/ });
     await assert.rejects(run({}, { products: [{ quantity: -1, price: 100 }] }), { message: /Invalid product/ });
 });
+
+test('deletes a code of the shop and gives back one use on cancel', async () => {
+    const params = { code: 'SALE', shopId: new Types.ObjectId().toString() };
+    const userId = new Types.ObjectId().toString();
+    const _id = new Types.ObjectId();
+    let found: object | null = { _id };
+    const calls: any[] = [];
+    for (const name of ['findOneAndDelete', 'findOneAndUpdate', 'findByIdAndUpdate']) {
+        (discount as any)[name] = async (...args: unknown[]) => {
+            calls.push(args);
+            return found;
+        };
+    }
+    const filter = { discount_code: 'SALE', discount_shopId: params.shopId };
+
+    await DiscountService.deleteDiscountCode(params);
+    assert.deepEqual(calls[0], [filter, { sort: { discount_is_active: -1 } }]);
+
+    await DiscountService.cancelDiscountCode({ ...params, userId });
+    assert.deepEqual(calls[1][0], { ...filter, 'discount_users_used.userId': userId });
+    assert.deepEqual(calls[1][1].$inc, { discount_uses_count: -1 });
+    assert.equal(calls[2][0], _id);
+
+    found = null;
+    await assert.rejects(DiscountService.deleteDiscountCode(params), { status: 400 });
+    await assert.rejects(DiscountService.cancelDiscountCode({ ...params, userId }), { status: 400 });
+});

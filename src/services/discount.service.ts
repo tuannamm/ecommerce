@@ -182,6 +182,7 @@ export class DiscountService {
     }) {
         if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
         if (
+            !Array.isArray(products) ||
             products.some((p) => !Number.isInteger(p.quantity) || p.quantity < 1 || !(p.price >= 0))
         ) {
             throw new BadRequestError('Invalid product quantity or price');
@@ -238,5 +239,51 @@ export class DiscountService {
         const amount = Math.min(rawAmount, discount_max_value ?? Infinity, totalOrder);
 
         return { totalOrder, discount: amount, totalPrice: totalOrder - amount };
+    }
+
+    static async deleteDiscountCode({ code, shopId }: { code: string; shopId: string }) {
+        if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
+
+        // inactive discounts can share the code: delete the active one first
+        const deleted = await discount.findOneAndDelete(
+            { discount_code: code, discount_shopId: shopId },
+            { sort: { discount_is_active: -1 } },
+        );
+        if (!deleted) throw new BadRequestError('Discount not found');
+
+        return deleted;
+    }
+
+    // gives back one use of the code, even if the discount is no longer active
+    static async cancelDiscountCode({
+        code,
+        shopId,
+        userId,
+    }: {
+        code: string;
+        shopId: string;
+        userId: string;
+    }) {
+        if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
+
+        // $pull would remove every use of this user, so blank exactly one, then pull the blank
+        const released = await discount.findOneAndUpdate(
+            {
+                discount_code: code,
+                discount_shopId: shopId,
+                'discount_users_used.userId': userId,
+            },
+            {
+                $set: { 'discount_users_used.$.userId': null },
+                $inc: { discount_uses_count: -1 },
+            },
+        );
+        if (!released) throw new BadRequestError('Discount not found or not used by this user');
+
+        return await discount.findByIdAndUpdate(
+            released._id,
+            { $pull: { discount_users_used: { userId: null } } },
+            { returnDocument: 'after' },
+        );
     }
 }

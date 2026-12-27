@@ -1,6 +1,7 @@
 import express from 'express';
 import accessRouter from './access';
 import product from './product';
+import discount from './discount';
 import { checkAuth, permission } from '../auth';
 
 const router = express.Router();
@@ -10,8 +11,9 @@ router.use(checkAuth);
 // check permission
 router.use(permission('0000'));
 
-// before accessRouter, whose authentication would otherwise also run for product routes
+// before accessRouter, whose authentication would otherwise also run for these routes
 router.use('/v1/api/product', product);
+router.use('/v1/api/discount', discount);
 router.use('/v1/api', accessRouter);
 
 router.get('/', (req, res) => {
