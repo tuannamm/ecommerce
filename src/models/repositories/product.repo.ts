@@ -68,6 +68,7 @@ export const searchProductByUser = async ({ keySearch }: { keySearch: string }) 
 };
 
 export interface ProductFilterInterface {
+    _id?: { $in: Types.ObjectId[] };
     product_type?: string;
     product_shop?: string;
     isPublished?: boolean;

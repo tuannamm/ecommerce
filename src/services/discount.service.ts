@@ -1,0 +1,134 @@
+import { Types } from 'mongoose';
+import { BadRequestError } from '../core/error.response';
+import {
+    discount,
+    findActiveDiscount,
+    findAllDiscountCodesUnSelect,
+    findAllProducts,
+    ProductFilterInterface,
+} from '../models';
+
+interface DiscountPayload {
+    code: string;
+    start_date: string | Date;
+    end_date: string | Date;
+    is_active: boolean;
+    shopId: string | Types.ObjectId;
+    min_order_value?: number;
+    product_ids?: Types.ObjectId[];
+    applies_to: 'all' | 'specific';
+    name: string;
+    description: string;
+    type: 'fixed_amount' | 'percentage';
+    value: number;
+    max_value?: number;
+    max_uses: number;
+    uses_count: number;
+    max_uses_per_user: number;
+    users_used?: unknown[];
+}
+
+const checkListParams = ({ limit, page, shopId }: { limit: number; page: number; shopId: string }) => {
+    if (!Number.isInteger(page) || page < 1) throw new BadRequestError('Invalid page');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+        throw new BadRequestError('Invalid limit');
+    if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
+};
+
+export class DiscountService {
+    static async createDiscountCode(payload: DiscountPayload) {
+        const {
+            code, start_date, end_date, is_active, shopId, min_order_value, product_ids,
+            applies_to, name, description, type, value, max_value, max_uses, uses_count,
+            max_uses_per_user, users_used,
+        } = payload;
+        const startDate = new Date(start_date);
+        const endDate = new Date(end_date);
+        if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || startDate >= endDate) {
+            throw new BadRequestError('Start date must be before end date');
+        }
+        const now = new Date();
+        if (now < startDate || now > endDate) {
+            throw new BadRequestError('Discount code has expired!');
+        }
+        if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
+
+        const foundDiscount = await discount.findOne({
+            discount_code: code,
+            discount_shopId: new Types.ObjectId(shopId),
+        }).lean();
+        if (foundDiscount && foundDiscount.discount_is_active) {
+            throw new BadRequestError('Discount exists!');
+        }
+
+        return discount.create({
+            discount_name: name,
+            discount_description: description,
+            discount_type: type,
+            discount_code: code,
+            discount_value: value,
+            discount_min_order_value: min_order_value || 0,
+            discount_max_value: max_value,
+            discount_start_date: startDate,
+            discount_end_date: endDate,
+            discount_max_uses: max_uses,
+            discount_uses_count: uses_count,
+            discount_users_used: users_used,
+            discount_shopId: shopId,
+            discount_max_uses_per_user: max_uses_per_user,
+            discount_is_active: is_active,
+            discount_applies_to: applies_to,
+            discount_product_ids: applies_to === 'all' ? [] : product_ids,
+        });
+    }
+
+    // published products that a discount code can be used on
+    static async getAllDiscountCodesWithProduct({
+        code,
+        shopId,
+        limit = 50,
+        page = 1,
+    }: {
+        code: string;
+        shopId: string;
+        limit?: number;
+        page?: number;
+    }) {
+        checkListParams({ limit, page, shopId });
+
+        const foundDiscount = await findActiveDiscount({ code, shopId });
+        if (!foundDiscount) throw new BadRequestError('Discount not found');
+
+        const filter: ProductFilterInterface = { product_shop: shopId, isPublished: true };
+        if (foundDiscount.discount_applies_to === 'specific') {
+            filter._id = { $in: foundDiscount.discount_product_ids };
+        }
+
+        return await findAllProducts({
+            filter,
+            limit,
+            page,
+            sort: 'ctime',
+            select: ['product_name'],
+        });
+    }
+
+    static async getAllDiscountCodesByShop({
+        shopId,
+        limit = 50,
+        page = 1,
+    }: {
+        shopId: string;
+        limit?: number;
+        page?: number;
+    }) {
+        checkListParams({ limit, page, shopId });
+
+        return await findAllDiscountCodesUnSelect({
+            limit,
+            page,
+            filter: { discount_shopId: shopId, discount_is_active: true },
+            unSelect: ['__v', 'discount_shopId'],
+        });
+    }
+}

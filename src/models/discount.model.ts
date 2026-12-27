@@ -17,6 +17,7 @@ const discountSchema = new Schema(
         // an amount of money (10000) or a percentage (10), depending on discount_type
         discount_value: { type: Number, required: true },
         discount_code: { type: String, required: true },
+        discount_max_value: { type: Number },
         discount_start_date: { type: Date, required: true },
         discount_end_date: { type: Date, required: true },
         // how many times the discount can be used in total
@@ -38,5 +39,7 @@ const discountSchema = new Schema(
         collection: COLLECTION_NAME,
     },
 );
+
+discountSchema.index({ discount_shopId: 1, discount_code: 1 });
 
 export const discount = model(DOCUMENT_NAME, discountSchema);
