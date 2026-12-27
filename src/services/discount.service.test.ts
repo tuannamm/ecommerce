@@ -25,6 +25,7 @@ test('creates a discount and rejects invalid dates and active duplicates', async
     assert.deepEqual(result.discount_product_ids, []);
     assert.equal(result.discount_min_order_value, 0);
     assert.equal(filter.discount_shopId.toString(), shopId.toString());
+    assert.equal(filter.discount_is_active, true);
     await assert.rejects(DiscountService.createDiscountCode({ ...payload, end_date: payload.start_date }), { status: 400 });
     await assert.rejects(DiscountService.createDiscountCode({ ...payload, start_date: new Date(Date.now() + 30000) }), { status: 400 });
     found = { discount_is_active: true };
@@ -98,4 +99,35 @@ test('lists the active discount codes of a shop', async () => {
     });
     await assert.rejects(DiscountService.getAllDiscountCodesByShop({ shopId, limit: 101 }), { status: 400 });
     await assert.rejects(DiscountService.getAllDiscountCodesByShop({ shopId: 'x' }), { status: 400 });
+});
+
+test('calculates the discount amount and enforces its limits', async () => {
+    const userId = new Types.ObjectId().toString();
+    const params = {
+        code: 'SALE', userId, shopId: new Types.ObjectId().toString(),
+        products: [{ quantity: 2, price: 100 }, { quantity: 1, price: 50 }],
+    };
+    const base = {
+        discount_type: 'percentage', discount_value: 10,
+        discount_start_date: new Date(Date.now() - 60000), discount_end_date: new Date(Date.now() + 60000),
+        discount_max_uses: 10, discount_uses_count: 0, discount_max_uses_per_user: 2,
+        discount_min_order_value: 0, discount_users_used: [{ userId }],
+    };
+    const run = (override: object | null, extra = {}) => {
+        (discount as any).findOne = () => ({ lean: async () => override && { ...base, ...override } });
+        return DiscountService.getDiscountAmount({ ...params, ...extra });
+    };
+
+    assert.deepEqual(await run({}), { totalOrder: 250, discount: 25, totalPrice: 225 });
+    assert.equal((await run({ discount_max_value: 20 })).discount, 20);
+    assert.equal((await run({ discount_type: 'fixed_amount', discount_value: 30 })).totalPrice, 220);
+    assert.equal((await run({ discount_type: 'fixed_amount', discount_value: 999 })).totalPrice, 0);
+    assert.equal((await run({ discount_min_order_value: 250 })).discount, 25);
+
+    await assert.rejects(run(null), { message: 'Discount not found' });
+    await assert.rejects(run({ discount_end_date: new Date(Date.now() - 1000) }), { message: /expired/ });
+    await assert.rejects(run({ discount_uses_count: 10 }), { message: /run out/ });
+    await assert.rejects(run({ discount_min_order_value: 251 }), { message: /minimum order value of 251/ });
+    await assert.rejects(run({ discount_users_used: [{ userId }, { userId }] }), { message: /used up/ });
+    await assert.rejects(run({}, { products: [{ quantity: -1, price: 100 }] }), { message: /Invalid product/ });
 });

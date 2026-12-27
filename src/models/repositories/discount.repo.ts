@@ -1,11 +1,9 @@
+import { Model } from 'mongoose';
 import { discount } from '../discount.model';
 import { unSelectData } from '../../utils';
 
-// a shop can reuse the code of an inactive discount, so the active one must be asked for explicitly
-export const findActiveDiscount = async ({ code, shopId }: { code: string; shopId: string }) => {
-    return await discount
-        .findOne({ discount_code: code, discount_shopId: shopId, discount_is_active: true })
-        .lean();
+export const checkDiscountExists = async (model: Model<any>, filter: Record<string, unknown>) => {
+    return await model.findOne(filter).lean();
 };
 
 export interface DiscountFilterInterface {

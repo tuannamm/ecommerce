@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
 import { BadRequestError } from '../core/error.response';
 import {
+    checkDiscountExists,
     discount,
-    findActiveDiscount,
     findAllDiscountCodesUnSelect,
     findAllProducts,
     ProductFilterInterface,
@@ -28,7 +28,20 @@ interface DiscountPayload {
     users_used?: unknown[];
 }
 
-const checkListParams = ({ limit, page, shopId }: { limit: number; page: number; shopId: string }) => {
+interface OrderProduct {
+    quantity: number;
+    price: number;
+}
+
+const checkListParams = ({
+    limit,
+    page,
+    shopId,
+}: {
+    limit: number;
+    page: number;
+    shopId: string;
+}) => {
     if (!Number.isInteger(page) || page < 1) throw new BadRequestError('Invalid page');
     if (!Number.isInteger(limit) || limit < 1 || limit > 100)
         throw new BadRequestError('Invalid limit');
@@ -38,13 +51,31 @@ const checkListParams = ({ limit, page, shopId }: { limit: number; page: number;
 export class DiscountService {
     static async createDiscountCode(payload: DiscountPayload) {
         const {
-            code, start_date, end_date, is_active, shopId, min_order_value, product_ids,
-            applies_to, name, description, type, value, max_value, max_uses, uses_count,
-            max_uses_per_user, users_used,
+            code,
+            start_date,
+            end_date,
+            is_active,
+            shopId,
+            min_order_value,
+            product_ids,
+            applies_to,
+            name,
+            description,
+            type,
+            value,
+            max_value,
+            max_uses,
+            uses_count,
+            max_uses_per_user,
+            users_used,
         } = payload;
         const startDate = new Date(start_date);
         const endDate = new Date(end_date);
-        if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || startDate >= endDate) {
+        if (
+            Number.isNaN(startDate.getTime()) ||
+            Number.isNaN(endDate.getTime()) ||
+            startDate >= endDate
+        ) {
             throw new BadRequestError('Start date must be before end date');
         }
         const now = new Date();
@@ -53,11 +84,12 @@ export class DiscountService {
         }
         if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
 
-        const foundDiscount = await discount.findOne({
+        const foundDiscount = await checkDiscountExists(discount, {
             discount_code: code,
-            discount_shopId: new Types.ObjectId(shopId),
-        }).lean();
-        if (foundDiscount && foundDiscount.discount_is_active) {
+            discount_shopId: shopId,
+            discount_is_active: true,
+        });
+        if (foundDiscount) {
             throw new BadRequestError('Discount exists!');
         }
 
@@ -96,7 +128,11 @@ export class DiscountService {
     }) {
         checkListParams({ limit, page, shopId });
 
-        const foundDiscount = await findActiveDiscount({ code, shopId });
+        const foundDiscount = await checkDiscountExists(discount, {
+            discount_code: code,
+            discount_shopId: shopId,
+            discount_is_active: true,
+        });
         if (!foundDiscount) throw new BadRequestError('Discount not found');
 
         const filter: ProductFilterInterface = { product_shop: shopId, isPublished: true };
@@ -130,5 +166,77 @@ export class DiscountService {
             filter: { discount_shopId: shopId, discount_is_active: true },
             unSelect: ['__v', 'discount_shopId'],
         });
+    }
+
+    // only calculates: does not record that the code was used
+    static async getDiscountAmount({
+        code,
+        userId,
+        shopId,
+        products,
+    }: {
+        code: string;
+        userId: string;
+        shopId: string;
+        products: OrderProduct[];
+    }) {
+        if (!Types.ObjectId.isValid(shopId)) throw new BadRequestError('Invalid shop id');
+        if (
+            products.some((p) => !Number.isInteger(p.quantity) || p.quantity < 1 || !(p.price >= 0))
+        ) {
+            throw new BadRequestError('Invalid product quantity or price');
+        }
+
+        const foundDiscount = await checkDiscountExists(discount, {
+            discount_code: code,
+            discount_shopId: shopId,
+            discount_is_active: true,
+        });
+        if (!foundDiscount) throw new BadRequestError('Discount not found');
+
+        const {
+            discount_type,
+            discount_value,
+            discount_max_value,
+            discount_start_date,
+            discount_end_date,
+            discount_max_uses,
+            discount_uses_count,
+            discount_max_uses_per_user,
+            discount_min_order_value,
+            discount_users_used,
+        } = foundDiscount;
+
+        const now = new Date();
+        if (now < discount_start_date || now > discount_end_date) {
+            throw new BadRequestError('Discount code has expired!');
+        }
+        if (discount_uses_count >= discount_max_uses) {
+            throw new BadRequestError('Discount has run out!');
+        }
+
+        const totalOrder = products.reduce((acc, p) => acc + p.quantity * p.price, 0);
+        if (totalOrder < discount_min_order_value) {
+            throw new BadRequestError(
+                `Discount requires a minimum order value of ${discount_min_order_value}!`,
+            );
+        }
+
+        // 0 means no limit per user; discount_users_used holds one { userId } per use
+        if (discount_max_uses_per_user > 0) {
+            const userUses = discount_users_used.filter(
+                (user: { userId: unknown }) => String(user.userId) === String(userId),
+            ).length;
+            if (userUses >= discount_max_uses_per_user) {
+                throw new BadRequestError('You have used up this discount!');
+            }
+        }
+
+        const rawAmount =
+            discount_type === 'fixed_amount' ? discount_value : (totalOrder * discount_value) / 100;
+        // never above the discount's cap, nor above the order itself
+        const amount = Math.min(rawAmount, discount_max_value ?? Infinity, totalOrder);
+
+        return { totalOrder, discount: amount, totalPrice: totalOrder - amount };
     }
 }
