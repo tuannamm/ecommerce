@@ -8,4 +8,6 @@ export * from './inventory.model';
 
 export * from './discount.model';
 
+export * from './cart.model';
+
 export * from './repositories';
