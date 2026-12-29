@@ -146,3 +146,14 @@ export const updateProductById = async ({
 export const getProductById = (productId: string) => {
     return product.findOne({ _id: new Types.ObjectId(productId) }).lean();
 };
+
+export const checkProductByServer = async (products: { productId: string; quantity: number }[]) => {
+    return await Promise.all(
+        products.map(async ({ productId, quantity }) => {
+            const foundProduct = await getProductById(productId);
+            if (foundProduct) {
+                return { price: foundProduct.product_price, quantity, productId };
+            }
+        }),
+    );
+};

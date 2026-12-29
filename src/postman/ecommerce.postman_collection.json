@@ -721,7 +721,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"SALE10\",\n  \"shopId\": \"{{userId}}\",\n  \"products\": [\n    {\n      \"quantity\": 2,\n      \"price\": 100\n    }\n  ]\n}",
+              "raw": "{\n  \"code\": \"SALE10\",\n  \"shopId\": \"{{userId}}\",\n  \"products\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2,\n      \"price\": 100\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -779,6 +779,18 @@
       "item": [
         {
           "name": "Add to cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const m = pm.response.json().metadata;",
+                  "if (m) pm.collectionVariables.set('cartId', m._id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -804,6 +816,46 @@
                 }
               }
             },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "cart"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const m = pm.response.json().metadata;",
+                  "if (m) pm.collectionVariables.set('cartId', m._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/v1/api/cart",
               "host": [
@@ -892,6 +944,53 @@
       ]
     },
     {
+      "name": "Checkout",
+      "item": [
+        {
+          "name": "Checkout review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"shop_order_ids\": [\n    {\n      \"shopId\": \"{{userId}}\",\n      \"shop_discounts\": [\n        {\n          \"shopId\": \"{{userId}}\",\n          \"discountId\": \"\",\n          \"codeId\": \"SALE10\"\n        }\n      ],\n      \"item_products\": [\n        {\n          \"productId\": \"{{productId}}\",\n          \"quantity\": 1\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/checkout/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "checkout",
+                "review"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Health (Hello world)",
       "request": {
         "method": "GET",
@@ -952,6 +1051,10 @@
     },
     {
       "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "cartId",
       "value": ""
     }
   ]

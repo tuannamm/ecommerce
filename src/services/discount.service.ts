@@ -29,6 +29,8 @@ interface DiscountPayload {
 }
 
 interface OrderProduct {
+    // needed for a discount that applies to specific products
+    productId?: string;
     quantity: number;
     price: number;
 }
@@ -206,6 +208,8 @@ export class DiscountService {
             discount_max_uses_per_user,
             discount_min_order_value,
             discount_users_used,
+            discount_applies_to,
+            discount_product_ids,
         } = foundDiscount;
 
         const now = new Date();
@@ -233,10 +237,23 @@ export class DiscountService {
             }
         }
 
+        // the minimum order value counts the whole order, the discount only the products it applies to
+        let discountable = totalOrder;
+        if (discount_applies_to === 'specific') {
+            const ids = new Set(discount_product_ids.map(String));
+            const eligible = products.filter((p) => ids.has(String(p.productId)));
+            if (!eligible.length) {
+                throw new BadRequestError('Discount does not apply to these products!');
+            }
+            discountable = eligible.reduce((acc, p) => acc + p.quantity * p.price, 0);
+        }
+
         const rawAmount =
-            discount_type === 'fixed_amount' ? discount_value : (totalOrder * discount_value) / 100;
-        // never above the discount's cap, nor above the order itself
-        const amount = Math.min(rawAmount, discount_max_value ?? Infinity, totalOrder);
+            discount_type === 'fixed_amount'
+                ? discount_value
+                : (discountable * discount_value) / 100;
+        // never above the discount's cap, nor above the products it applies to
+        const amount = Math.min(rawAmount, discount_max_value ?? Infinity, discountable);
 
         return { totalOrder, discount: amount, totalPrice: totalOrder - amount };
     }

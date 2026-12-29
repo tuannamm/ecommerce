@@ -9,3 +9,5 @@ export * from './product.service';
 export * from './discount.service';
 
 export * from './cart.service';
+
+export * from './checkout.service';

@@ -134,6 +134,11 @@ export class CartService {
         return updatedCart;
     }
 
+    // null when the user has no active cart yet
+    static async getUserCart({ userId }: { userId: string }) {
+        return await cart.findOne({ cart_userId: userId, cart_state: 'active' }).lean();
+    }
+
     // removes one product from the active cart, whatever its quantity
     static async deleteUserCart({ userId, productId }: { userId: string; productId: string }) {
         if (!Types.ObjectId.isValid(productId)) throw new BadRequestError('Invalid product id');

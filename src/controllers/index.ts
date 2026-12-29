@@ -5,3 +5,5 @@ export * from './product.controller';
 export * from './discount.controller';
 
 export * from './cart.controller';
+
+export * from './checkout.controller';

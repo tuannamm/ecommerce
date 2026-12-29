@@ -124,6 +124,17 @@ test('calculates the discount amount and enforces its limits', async () => {
     assert.equal((await run({ discount_type: 'fixed_amount', discount_value: 999 })).totalPrice, 0);
     assert.equal((await run({ discount_min_order_value: 250 })).discount, 25);
 
+    const [x, y] = [new Types.ObjectId(), new Types.ObjectId()];
+    const specific = { discount_applies_to: 'specific', discount_product_ids: [x] };
+    const products = [
+        { productId: x.toString(), quantity: 2, price: 100 },
+        { productId: y.toString(), quantity: 1, price: 50 },
+    ];
+    assert.deepEqual(await run(specific, { products }), { totalOrder: 250, discount: 20, totalPrice: 230 });
+    const fixed = { ...specific, discount_type: 'fixed_amount', discount_value: 999 };
+    assert.equal((await run(fixed, { products })).discount, 200);
+    await assert.rejects(run(specific, { products: [products[1]] }), { message: /does not apply/ });
+
     await assert.rejects(run(null), { message: 'Discount not found' });
     await assert.rejects(run({ discount_end_date: new Date(Date.now() - 1000) }), { message: /expired/ });
     await assert.rejects(run({ discount_uses_count: 10 }), { message: /run out/ });
