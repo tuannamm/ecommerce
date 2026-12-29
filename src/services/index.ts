@@ -7,3 +7,5 @@ export * from './api-key.service';
 export * from './product.service';
 
 export * from './discount.service';
+
+export * from './cart.service';
