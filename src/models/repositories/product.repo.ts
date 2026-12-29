@@ -133,9 +133,16 @@ export const updateProductById = async ({
             runValidators: true,
         });
     } catch (error) {
-        if (error instanceof MongooseError.ValidationError || error instanceof MongooseError.CastError) {
+        if (
+            error instanceof MongooseError.ValidationError ||
+            error instanceof MongooseError.CastError
+        ) {
             throw new BadRequestError(error.message);
         }
         throw error;
     }
+};
+
+export const getProductById = (productId: string) => {
+    return product.findOne({ _id: new Types.ObjectId(productId) }).lean();
 };
