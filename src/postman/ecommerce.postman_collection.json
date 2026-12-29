@@ -987,6 +987,94 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"shop_order_ids\": [\n    {\n      \"shopId\": \"{{userId}}\",\n      \"shop_discounts\": [\n        {\n          \"shopId\": \"{{userId}}\",\n          \"discountId\": \"\",\n          \"codeId\": \"SALE10\"\n        }\n      ],\n      \"item_products\": [\n        {\n          \"productId\": \"{{productId}}\",\n          \"quantity\": 1\n        }\n      ]\n    }\n  ],\n  \"user_address\": {\n    \"street\": \"1 Le Loi\",\n    \"city\": \"Ho Chi Minh\"\n  },\n  \"user_payment\": {\n    \"method\": \"cod\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/checkout/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "checkout",
+                "order"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "Add stock to inventory",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "authorization",
+                "value": "{{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"stock\": 10,\n  \"location\": \"134 Tran Phu, HCM city\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/api/inventory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "api",
+                "inventory"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },

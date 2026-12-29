@@ -1,9 +1,11 @@
 // run: node -r ts-node/register --test src/services/checkout.service.test.ts
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Types } from 'mongoose';
-import { cart, discount, product } from '../models';
+import { connection, Types } from 'mongoose';
+import { cart, discount, order, product } from '../models';
 import { CheckoutService } from './checkout.service';
+import { DiscountService } from './discount.service';
+import { RedisService } from './redis.service';
 
 const id = () => new Types.ObjectId().toString();
 
@@ -68,4 +70,70 @@ test('checkoutReview sums every shop with DB prices and rejects bad orders', asy
         run([{ shopId: shopA, item_products: [{ productId: a, quantity: 1 }, gone] }]),
         { message: 'Order wrong!' },
     );
+});
+
+test('orderByUser passes the session to every write and stops on any conflict', async () => {
+    const [cartId, userId, shopId, a, b] = [id(), id(), id(), id(), id()];
+    (cart as any).findOne = async () => ({
+        cart_userId: userId,
+        cart_state: 'active',
+        cart_products: [a, b].map((productId) => ({ productId, shopId })),
+    });
+    (product as any).findOne = () => ({ lean: async () => ({ product_price: 10 }) });
+    (DiscountService as any).getDiscountAmount = async () => ({ discount: 5 });
+
+    // rolling back is MongoDB's job: here an error only has to leave the transaction
+    const session = {};
+    (connection as any).transaction = async (fn: any) => fn(session);
+    let soldOut = '';
+    let inCart = 1;
+    let discountLeft = 1;
+    let created: any[] = [];
+    const sessions: unknown[] = [];
+    (RedisService as any).acquireLock = async (productId: string, _q: number, _c: string, s: any) => {
+        sessions.push(s);
+        return productId === soldOut ? null : { key: productId, token: 't' };
+    };
+    (RedisService as any).releaseLock = async () => 1;
+    (cart as any).updateOne = async (_f: unknown, _u: unknown, options: any) => {
+        sessions.push(options.session);
+        return { modifiedCount: inCart };
+    };
+    (discount as any).updateOne = async (_f: unknown, _u: unknown, options: any) => {
+        sessions.push(options.session);
+        return { modifiedCount: discountLeft };
+    };
+    (order as any).create = async (docs: any[], options: any) => {
+        sessions.push(options.session);
+        created.push(...docs);
+        return docs;
+    };
+    const run = (shop_order_ids: any, user_payment: any = { method: 'cod', card: '4111' }) =>
+        CheckoutService.orderByUser({ cartId, userId, shop_order_ids, user_payment });
+    const orders = [
+        {
+            shopId,
+            shop_discounts: [{ shopId, discountId: '', codeId: 'SALE' }],
+            item_products: [a, b].map((productId) => ({ productId, quantity: 2 })),
+        },
+    ];
+
+    const newOrder: any = await run(orders);
+    assert.equal(newOrder.order_checkout.totalCheckout, 35);
+    assert.deepEqual(newOrder.order_payment, { method: 'cod' });
+    assert.equal(sessions.length, 6);
+    assert.ok(sessions.every((s) => s === session));
+
+    created = [];
+    soldOut = b;
+    await assert.rejects(run(orders), { status: 400 });
+    soldOut = '';
+    inCart = 0;
+    await assert.rejects(run(orders), { message: 'Your cart has changed!' });
+    inCart = 1;
+    discountLeft = 0;
+    await assert.rejects(run(orders), { message: 'Discount can no longer be used!' });
+    await assert.rejects(run([]), { message: 'Order has no products!' });
+    await assert.rejects(run(orders, { method: {} }), { status: 400 });
+    assert.equal(created.length, 0);
 });

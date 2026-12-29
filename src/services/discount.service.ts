@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { BadRequestError } from '../core/error.response';
 import {
     checkDiscountExists,
@@ -256,6 +256,50 @@ export class DiscountService {
         const amount = Math.min(rawAmount, discount_max_value ?? Infinity, discountable);
 
         return { totalOrder, discount: amount, totalPrice: totalOrder - amount };
+    }
+
+    // records one use; checking the limits and counting the use is one atomic step
+    static async useDiscountCode({
+        code,
+        shopId,
+        userId,
+        session,
+    }: {
+        code: string;
+        shopId: string;
+        userId: string;
+        session?: ClientSession;
+    }) {
+        const userUses = {
+            $size: {
+                $filter: {
+                    input: '$discount_users_used',
+                    cond: { $eq: ['$$this.userId', userId] },
+                },
+            },
+        };
+        const { modifiedCount } = await discount.updateOne(
+            {
+                discount_code: code,
+                discount_shopId: shopId,
+                discount_is_active: true,
+                $expr: {
+                    $and: [
+                        { $lt: ['$discount_uses_count', '$discount_max_uses'] },
+                        {
+                            $or: [
+                                // 0 means no limit per user
+                                { $lte: ['$discount_max_uses_per_user', 0] },
+                                { $lt: [userUses, '$discount_max_uses_per_user'] },
+                            ],
+                        },
+                    ],
+                },
+            },
+            { $inc: { discount_uses_count: 1 }, $push: { discount_users_used: { userId } } },
+            { session },
+        );
+        if (!modifiedCount) throw new BadRequestError('Discount can no longer be used!');
     }
 
     static async deleteDiscountCode({ code, shopId }: { code: string; shopId: string }) {

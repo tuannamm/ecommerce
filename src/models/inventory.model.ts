@@ -11,7 +11,7 @@ const inventorySchema = new Schema(
         inven_location: { type: String, default: 'unKnow' },
         inven_stock: { type: Number, required: true },
         inven_shopId: { type: Schema.Types.ObjectId, ref: 'shop' },
-        // each item: { cartId, stock, createdOn }
+        // each item: { cartId, quantity, createdOn }
         inven_reservations: { type: Array, default: [] },
     },
     {

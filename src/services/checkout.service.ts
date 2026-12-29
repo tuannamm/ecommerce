@@ -1,7 +1,13 @@
-import { Types } from 'mongoose';
+import { connection, Types } from 'mongoose';
 import { BadRequestError } from '../core/error.response';
-import { checkProductByServer, findCartById } from '../models';
+import {
+    checkProductByServer,
+    findCartById,
+    order,
+    removeProductFromCart,
+} from '../models';
 import { DiscountService } from './discount.service';
+import { RedisService } from './redis.service';
 
 interface ShopOrder {
     shopId: string;
@@ -130,5 +136,82 @@ export class CheckoutService {
         }
 
         return { shop_order_ids, shop_order_ids_new, checkout_order };
+    }
+
+    // everything is written in one transaction: an error or a crash leaves nothing behind
+    // needs MongoDB to run as a replica set
+    static async orderByUser({
+        shop_order_ids,
+        cartId,
+        userId,
+        user_address = {},
+        user_payment = {},
+    }: {
+        shop_order_ids: ShopOrder[];
+        cartId: string;
+        userId: string;
+        user_address?: object;
+        user_payment?: { method?: string };
+    }) {
+        const method = user_payment?.method;
+        if (method !== undefined && typeof method !== 'string') {
+            throw new BadRequestError('Invalid payment method');
+        }
+
+        const { shop_order_ids_new, checkout_order } = await CheckoutService.checkoutReview({
+            cartId,
+            userId,
+            shop_order_ids,
+        });
+
+        const products = shop_order_ids_new.flatMap((shopOrder) => shopOrder.item_products);
+        if (!products.length) throw new BadRequestError('Order has no products!');
+
+        // runs again from the start when another transaction changed the same documents
+        return await connection.transaction(async (session) => {
+            for (const { productId, quantity } of products) {
+                // acquireLock also checks and lowers the stock
+                const lock = await RedisService.acquireLock(productId, quantity, cartId, session);
+                if (!lock) {
+                    throw new BadRequestError(
+                        'Some products have been updated, please go back to your cart!',
+                    );
+                }
+                await RedisService.releaseLock(lock);
+
+                // a second order from the same cart stops here
+                const { modifiedCount } = await removeProductFromCart({
+                    cartId,
+                    productId,
+                    session,
+                });
+                if (!modifiedCount) throw new BadRequestError('Your cart has changed!');
+            }
+
+            for (const { shopId, shop_discounts } of shop_order_ids_new) {
+                if (shop_discounts.length > 0) {
+                    await DiscountService.useDiscountCode({
+                        code: String(shop_discounts[0].codeId),
+                        shopId,
+                        userId,
+                        session,
+                    });
+                }
+            }
+
+            const [newOrder] = await order.create(
+                [
+                    {
+                        order_userId: userId,
+                        order_checkout: checkout_order,
+                        order_shipping: user_address,
+                        order_payment: { method },
+                        order_products: shop_order_ids_new,
+                    },
+                ],
+                { session },
+            );
+            return newOrder;
+        });
     }
 }

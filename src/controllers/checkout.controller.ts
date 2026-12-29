@@ -14,4 +14,17 @@ export class CheckoutController {
             }),
         }).send(res);
     };
+
+    static orderByUser = async (req: Request, res: Response, next: NextFunction) => {
+        new SuccessResponse({
+            message: 'Order success!',
+            metadata: await CheckoutService.orderByUser({
+                cartId: req.body?.cartId,
+                shop_order_ids: req.body?.shop_order_ids,
+                user_address: req.body?.user_address,
+                user_payment: req.body?.user_payment,
+                userId: req.user!.userId,
+            }),
+        }).send(res);
+    };
 }

@@ -11,3 +11,7 @@ export * from './discount.service';
 export * from './cart.service';
 
 export * from './checkout.service';
+
+export * from './redis.service';
+
+export * from './inventory.service';
