@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "635feca5-9280-4bb9-9a11-214ce229cda5",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/candidate.json",
+  "output": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/ecommerce-erd.html",
+  "specification": {
+    "sha256": "9f1ce159895c85d6f7acf3ebbd5991e458fad042d4aa5da6c702193a0ad6a14a",
+    "bytes": 9326
+  },
+  "artifact": {
+    "sha256": "796bc27e86620667cb9529b10f5941986dd177876c7d8e30f4eb79b96590e9c0",
+    "bytes": 968583
+  }
+}

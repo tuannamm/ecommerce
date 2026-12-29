@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/candidate.json",
+    "sha256": "9f1ce159895c85d6f7acf3ebbd5991e458fad042d4aa5da6c702193a0ad6a14a",
+    "bytes": 9326
+  },
+  "artifact": {
+    "path": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/ecommerce-erd.html",
+    "sha256": "796bc27e86620667cb9529b10f5941986dd177876c7d8e30f4eb79b96590e9c0",
+    "bytes": 968583
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar",
+          "ru",
+          "th"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/ecommerce-erd.finalize.json",
+    "summaryReceipt": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/ecommerce-erd.finalize-summary.json",
+    "browserCheckReceipt": "/Users/nguyentrantuannam/Workspace/study/ecommerce/.archify/erd-ecommerce-toi-gian-20261229-185458/ecommerce-erd.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "92a61ff1884ea078b2f9f22e89009ccc9f0f73f7",
+    "count": 14
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.5.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.5.0",
+    "severity": "normal",
+    "summary": "Ships Macro-Grid & Workflow craft, zero-dep MCP server, browser core, PR Artifacts V1, one-screen Viewer with direct HTML save, and Node Inspector.",
+    "checkedAt": "2026-12-29T11:23:01.859Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.5 → 3.5.0. A previous check at 2026-12-29T11:23:01.859Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.5.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:beaf5f36a6d929fcc8bde223c71ead1480236e4d7345e633d905bf366fa7d1cc"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1768,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

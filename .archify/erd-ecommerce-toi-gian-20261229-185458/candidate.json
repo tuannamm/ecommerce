@@ -1,0 +1,447 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "ERD ecommerce (tối giản)",
+    "locale": "vi",
+    "output": ".archify/erd-ecommerce-toi-gian-20261229-185458/ecommerce-erd.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github.com:tuannamm/ecommerce.git",
+      "revision": "92a61ff1884ea078b2f9f22e89009ccc9f0f73f7",
+      "link_mode": "local-only"
+    },
+    "visual_preset": "editorial",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 80,
+    "gapY": 60
+  },
+  "entities": [
+    {
+      "id": "discounts",
+      "label": "discounts",
+      "row": 0,
+      "col": 2,
+      "sources": [
+        {
+          "path": "src/models/discount.model.ts",
+          "line": 8,
+          "end_line": 45
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "discount_type",
+          "type": "String"
+        },
+        {
+          "name": "discount_value",
+          "type": "Number"
+        },
+        {
+          "name": "discount_code",
+          "type": "String"
+        },
+        {
+          "name": "discount_shopId",
+          "type": "ObjectId",
+          "key": "fk",
+          "references": "shops._id"
+        },
+        {
+          "name": "discount_product_ids",
+          "type": "Array",
+          "key": "fk",
+          "references": "products._id"
+        }
+      ]
+    },
+    {
+      "id": "carts",
+      "label": "carts",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        {
+          "path": "src/models/cart.model.ts",
+          "line": 8,
+          "end_line": 30
+        },
+        {
+          "path": "src/services/cart.service.ts",
+          "line": 5,
+          "end_line": 11,
+          "label": "Cấu trúc cart_products"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "cart_state",
+          "type": "String"
+        },
+        {
+          "name": "cart_products",
+          "type": "Array",
+          "key": "fk",
+          "references": "products._id"
+        },
+        {
+          "name": "cart_userId",
+          "type": "ObjectId",
+          "key": "fk",
+          "references": "shops._id"
+        }
+      ]
+    },
+    {
+      "id": "shops",
+      "label": "shops",
+      "row": 0,
+      "col": 1,
+      "sources": [
+        {
+          "path": "src/models/shop.model.ts",
+          "line": 6,
+          "end_line": 44
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "key": "uk"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "keys",
+      "label": "keys",
+      "row": 0,
+      "col": 0,
+      "sources": [
+        {
+          "path": "src/models/key-token.model.ts",
+          "line": 6,
+          "end_line": 38
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "users",
+          "type": "ObjectId",
+          "key": "fk",
+          "references": "shops._id"
+        }
+      ]
+    },
+    {
+      "id": "api_keys",
+      "label": "api-keys",
+      "row": 1,
+      "col": 0,
+      "sources": [
+        {
+          "path": "src/models/api-key.model.ts",
+          "line": 8,
+          "end_line": 32
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "key",
+          "type": "String",
+          "key": "uk"
+        },
+        {
+          "name": "permissions",
+          "type": "String[]"
+        }
+      ]
+    },
+    {
+      "id": "products",
+      "label": "products",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        {
+          "path": "src/models/product.model.ts",
+          "line": 10,
+          "end_line": 41
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "product_name",
+          "type": "String"
+        },
+        {
+          "name": "product_price",
+          "type": "Number"
+        },
+        {
+          "name": "product_type",
+          "type": "String"
+        },
+        {
+          "name": "product_shop",
+          "type": "ObjectId",
+          "key": "fk",
+          "references": "shops._id"
+        }
+      ]
+    },
+    {
+      "id": "inventories",
+      "label": "inventories",
+      "row": 2,
+      "col": 2,
+      "sources": [
+        {
+          "path": "src/models/inventory.model.ts",
+          "line": 8,
+          "end_line": 23
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": "pk"
+        },
+        {
+          "name": "inven_productId",
+          "type": "ObjectId",
+          "key": "fk",
+          "references": "products._id"
+        },
+        {
+          "name": "inven_stock",
+          "type": "Number"
+        },
+        {
+          "name": "inven_shopId",
+          "type": "ObjectId",
+          "key": "fk",
+          "references": "shops._id"
+        }
+      ]
+    },
+    {
+      "id": "clothes",
+      "label": "clothes",
+      "row": 0,
+      "col": 3,
+      "sources": [
+        {
+          "path": "src/models/product.model.ts",
+          "line": 57,
+          "end_line": 67
+        },
+        {
+          "path": "src/services/product.service.ts",
+          "line": 263,
+          "end_line": 266,
+          "label": "Dùng chung _id với products"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "products._id"
+        }
+      ]
+    },
+    {
+      "id": "electronics",
+      "label": "electronics",
+      "row": 1,
+      "col": 3,
+      "sources": [
+        {
+          "path": "src/models/product.model.ts",
+          "line": 71,
+          "end_line": 81
+        },
+        {
+          "path": "src/services/product.service.ts",
+          "line": 278,
+          "end_line": 281,
+          "label": "Dùng chung _id với products"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "products._id"
+        }
+      ]
+    },
+    {
+      "id": "furnitures",
+      "label": "furnitures",
+      "row": 2,
+      "col": 3,
+      "sources": [
+        {
+          "path": "src/models/product.model.ts",
+          "line": 83,
+          "end_line": 94
+        },
+        {
+          "path": "src/services/product.service.ts",
+          "line": 294,
+          "end_line": 297,
+          "label": "Dùng chung _id với products"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "_id",
+          "type": "ObjectId",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "products._id"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "discounts_shops",
+      "from": "discounts",
+      "to": "shops",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "carts_shops",
+      "from": "carts",
+      "to": "shops",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "keys_shops",
+      "from": "keys",
+      "to": "shops",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "products_shops",
+      "from": "products",
+      "to": "shops",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "inventories_products",
+      "from": "inventories",
+      "to": "products",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "discounts_products",
+      "from": "discounts",
+      "to": "products",
+      "fromCardinality": "many",
+      "toCardinality": "many",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "carts_products",
+      "from": "carts",
+      "to": "products",
+      "fromCardinality": "many",
+      "toCardinality": "many",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "clothes_products",
+      "from": "clothes",
+      "to": "products",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "electronics_products",
+      "from": "electronics",
+      "to": "products",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "furnitures_products",
+      "from": "furnitures",
+      "to": "products",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true
+    }
+  ]
+}
